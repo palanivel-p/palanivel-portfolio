@@ -1,0 +1,4 @@
+# Vercel builds the site itself from the source; never upload these.
+*.zip
+node_modules
+dist
