@@ -15,9 +15,9 @@ export const PROFILE = {
   phoneHref: "tel:+916382972009",
   linkedin: "https://www.linkedin.com/in/palanivelp",
   github: "https://github.com/palanivel-p",
-  // Swap for a PDF when you have one (drop it in /public and change the name).
+  // The CV in /public. Its Word source is resume/Palanivel-Palanisamy-Resume.docx (see README).
   // Set to "" to hide the "Download CV" buttons.
-  resume: "/Palanivel-Palanisamy-Resume.docx",
+  resume: "/Palanivel-Palanisamy-Resume.pdf",
   // Shows an "Open to opportunities" badge in the hero when true.
   openToWork: false,
 };

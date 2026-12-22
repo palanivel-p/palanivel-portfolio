@@ -17,9 +17,10 @@ npm run preview   # serve the production build locally
 All text lives in [`src/data.js`](src/data.js): profile links, stats, projects,
 experience, skills, education. Change it there, not in the components.
 
-- **CV button**: `PROFILE.resume` points to a file in `public/`. Replace the
-  `.docx` with a PDF (recommended) and update the path, or set it to `""` to hide
-  the buttons.
+- **CV button**: `PROFILE.resume` points to `public/Palanivel-Palanisamy-Resume.pdf`
+  (set it to `""` to hide the buttons). Its Word source is `resume/Palanivel-Palanisamy-Resume.docx`,
+  which the site does not serve: edit that, export it as PDF (Word or WPS: **Save as / Export > PDF**)
+  over the file in `public/` with the same name, and push.
 - **"Open to opportunities" badge**: set `PROFILE.openToWork` to `true`.
 - **"Current role" badge and the "Currently" tile in About**: set `current: true` on that job in
   `EXPERIENCE` (it is `false`, so neither shows; the dates still say "Present").
