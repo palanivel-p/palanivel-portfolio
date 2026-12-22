@@ -1,16 +1,61 @@
-# React + Vite
+# Palanivel Palanisamy — Portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Personal portfolio built with React 19 + Vite. No UI libraries: plain CSS with
+theme tokens, inline SVG icons, and Google Fonts (Geist, Geist Mono, Instrument Serif).
 
-Currently, two official plugins are available:
+## Run it
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm install
+npm run dev       # local dev server with hot reload
+npm run build     # production build → dist/
+npm run preview   # serve the production build locally
+```
 
-## React Compiler
+## Edit content
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+All text lives in [`src/data.js`](src/data.js): profile links, stats, projects,
+experience, skills, education. Change it there, not in the components.
 
-## Expanding the ESLint configuration
+- **CV button**: `PROFILE.resume` points to a file in `public/`. Replace the
+  `.docx` with a PDF (recommended) and update the path, or set it to `""` to hide
+  the buttons.
+- **"Open to opportunities" badge**: set `PROFILE.openToWork` to `true`.
+- **"Current role" badge and the "Currently" tile in About**: set `current: true` on that job in
+  `EXPERIENCE` (it is `false`, so neither shows; the dates still say "Present").
+- **Project diagrams**: each project's `flow` is a list of columns of node labels;
+  `core` is the column that gets highlighted. Keep labels to ~13 characters.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Colours
+
+| Role | Colour | Used for |
+| --- | --- | --- |
+| Primary | Purple `#8a3ffc` | Buttons, highlighted words, glows, active states, the ticker band |
+| Secondary | Black `#09080c` | Page and cards; the terminal and contact card stay black in light mode too |
+| Third | Light lime `#d4f56a` or light gold `#f2cf7a` | Small accents: live dots, success states, diagram data dots, stars |
+
+- **Switch the third colour**: in `index.html`, change `data-accent="lime"` to `data-accent="gold"`.
+- **Change a colour**: edit `--purple`, `--tertiary` (and `--tertiary-deep`, its darker
+  version for text in light mode) at the top of `src/index.css`.
+- Dark is the default theme; visitors can switch to light with the sun/moon button.
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `src/data.js` | All site content |
+| `src/App.jsx` | Page sections and small hooks (theme, clock, scroll reveal) |
+| `src/Flow.jsx` | Animated architecture diagrams on project cards |
+| `src/icons.jsx` | Inline SVG icons |
+| `src/index.css` | Design tokens (dark + light), layout, animations |
+
+## Deploy
+
+Hosted on **Vercel**, connected to this GitHub repo: every push to `main` deploys
+the live site, and every other branch or pull request gets its own preview address.
+
+First-time setup (once): sign in at [vercel.com](https://vercel.com) with GitHub, choose
+**Add New… > Project**, import `palanivel-portfolio`, keep the detected settings
+(Framework **Vite**, build `npm run build`, output `dist`) and press **Deploy**.
+
+Before pushing, check the build locally: `npm run build && npm run preview`.

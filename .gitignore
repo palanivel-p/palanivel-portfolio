@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Local backups of the project folder (palanivel-portfolio.zip is ~23 MB of node_modules)
+*.zip
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

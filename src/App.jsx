@@ -1,1108 +1,743 @@
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import {
+  PROFILE, NAV, STATS, MARQUEE, PROJECTS, MORE_WORK, EXPERIENCE,
+  SKILLS, INDUSTRIES, FOCUS, EDUCATION, LOG_LINES,
+} from "./data";
+import * as I from "./icons";
+import Flow from "./Flow";
 
-// ─── THEME CONFIG ─────────────────────────────────────────────────────────────
-const THEME = {
-  dark: {
-    bg: "#0a0a0f",
-    bgCard: "#111118",
-    bgGlass: "rgba(255,255,255,0.04)",
-    border: "rgba(255,255,255,0.08)",
-    borderAccent: "rgba(99,179,237,0.3)",
-    text: "#f0f0f5",
-    textMuted: "#8888a0",
-    textDim: "#555566",
-    accent: "#63b3ed",
-    accentGlow: "rgba(99,179,237,0.15)",
-    accentAlt: "#76e4c4",
-    grad1: "#63b3ed",
-    grad2: "#76e4c4",
-    navBg: "rgba(10,10,15,0.85)",
-  },
-  light: {
-    bg: "#f5f5fa",
-    bgCard: "#ffffff",
-    bgGlass: "rgba(255,255,255,0.7)",
-    border: "rgba(0,0,0,0.08)",
-    borderAccent: "rgba(49,130,206,0.3)",
-    text: "#0d0d1a",
-    textMuted: "#555570",
-    textDim: "#9999aa",
-    accent: "#2b7fcc",
-    accentGlow: "rgba(43,127,204,0.1)",
-    accentAlt: "#0a9e7e",
-    grad1: "#2b7fcc",
-    grad2: "#0a9e7e",
-    navBg: "rgba(245,245,250,0.85)",
-  },
-};
+const SECTION_IDS = [...NAV.map((n) => n.id), "contact"];
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// ─── DATA ─────────────────────────────────────────────────────────────────────
-const NAV_LINKS = ["Home","About","Contact"];
+// ─── Hooks ────────────────────────────────────────────────────────────────────
 
-const SKILLS = {
-  Frontend: [
-    { name: "React.js", level: 85 },
-    { name: "JavaScript", level: 90 },
-    { name: "Tailwind CSS", level: 80 },
-    { name: "Bootstrap", level: 88 },
-    { name: "HTML5 / CSS3", level: 95 },
-    { name: "jQuery / AJAX", level: 85 },
-  ],
-  Backend: [
-    { name: "Laravel", level: 88 },
-    { name: "Core PHP", level: 90 },
-    { name: "REST API", level: 85 },
-    { name: "MVC Architecture", level: 87 },
-    { name: "Microservices", level: 72 },
-  ],
-  Database: [
-    { name: "MySQL", level: 88 },
-  ],
-  Tools: [
-    { name: "Git & GitHub", level: 85 },
-    { name: "Postman", level: 80 },
-    { name: "Linux Hosting", level: 75 },
-    { name: "VS Code / PhpStorm", level: 90 },
-  ],
-  Specializations: [
-    { name: "SaaS Development", level: 88 },
-    { name: "POS Systems", level: 90 },
-    { name: "Payment Gateways", level: 82 },
-    { name: "WhatsApp API", level: 78 },
-    { name: "Kiosk Systems", level: 80 },
-    { name: "MQTT", level: 70 },
-  ],
-};
-
-const PROJECTS = [
-  {
-    title: "Restaurant POS SaaS",
-    category: "SaaS",
-    description: "Scalable restaurant POS SaaS application supporting billing, inventory, CRM, expense management, and kitchen management across multiple shops.",
-    tech: ["PHP", "Laravel", "MySQL", "JavaScript", "Bootstrap", "AJAX"],
-    features: ["Multi-shop management", "KOT/Kitchen management", "Invoice & Excel export", "CRM & expense tracking", "Delivery & takeaway", "Payment gateway"],
-    color: "#63b3ed",
-    icon: "🍽️",
-  },
-  {
-    title: "Kiosk Ordering System",
-    category: "React",
-    description: "Self-service kiosk ordering application with touch-friendly UI, integrated with restaurant POS SaaS for real-time order management.",
-    tech: ["React.js", "JavaScript", "PHP", "REST APIs"],
-    features: ["Touch-friendly UI", "Dynamic menu management", "Order token generation", "Kitchen integration", "Real-time updates"],
-    color: "#76e4c4",
-    icon: "📱",
-  },
-  {
-    title: "Payment Gateway Integration",
-    category: "Integration",
-    description: "Integrated Pesapal, M-Pesa, and CC Avenue payment gateways into restaurant and business applications with secure callback handling.",
-    tech: ["PHP", "REST APIs", "MySQL"],
-    features: ["Pesapal integration", "M-Pesa support", "CC Avenue", "Transaction verification", "Mobile payments"],
-    color: "#f6ad55",
-    icon: "💳",
-  },
-  {
-    title: "WhatsApp Integration Platform",
-    category: "Integration",
-    description: "WhatsApp notification and communication integration for restaurant and customer engagement systems with automated messaging.",
-    tech: ["PHP", "REST APIs", "JavaScript"],
-    features: ["Order notifications", "Automated messaging", "OTP support", "Customer engagement", "API integration"],
-    color: "#68d391",
-    icon: "💬",
-  },
-  {
-    title: "Feedback & Aggregator",
-    category: "Laravel",
-    description: "Centralized customer feedback management system for restaurants with analytics dashboard and multi-platform aggregation.",
-    tech: ["Laravel", "MySQL", "React.js"],
-    features: ["Feedback collection", "Analytics dashboard", "Review management", "Reports & filtering", "Multi-platform"],
-    color: "#fc8181",
-    icon: "⭐",
-  },
-  {
-    title: "ERP & Inventory Management",
-    category: "ERP",
-    description: "Business ERP system for inventory, HR, attendance, and operational management with PWA support and comprehensive reporting.",
-    tech: ["PHP", "Laravel", "MySQL", "JavaScript"],
-    features: ["HR management", "Inventory tracking", "Attendance system", "Report generation", "PWA support"],
-    color: "#b794f4",
-    icon: "🏢",
-  },
-];
-
-const EXPERIENCE = [
-  {
-    company: "Connective Links Technology",
-    role: "Web Developer",
-    period: "Sep 2024 – Present",
-    location: "Chennai, Tamil Nadu",
-    current: false,
-    points: [
-      "Developing restaurant POS SaaS applications with multi-shop management",
-      "Building self-service kiosk ordering systems with React.js",
-      "Integrating payment gateways: Pesapal, M-Pesa, CC Avenue",
-      "Designing & consuming REST APIs and microservice architectures",
-      "Third-party integrations including WhatsApp API and MQTT",
-      "Performance optimization and scalable backend architecture",
-    ],
-  },
-  {
-    company: "GB Tech Corp",
-    role: "Junior Web Developer",
-    period: "Jan 2023 – Aug 2024",
-    location: "Chennai, Tamil Nadu",
-    current: false,
-    points: [
-      "Developed ERP systems for inventory and HR management",
-      "Built cargo and charity management applications",
-      "Created responsive admin panels and dashboard UIs",
-      "Implemented payment integrations and report generation",
-      "Delivered full-cycle web application development",
-    ],
-  },
-];
-
-const CERTS = [
-  { name: "React.js Development", issuer: "Online Certification", icon: "⚛️" },
-  { name: "Advanced JavaScript Concepts", issuer: "Online Certification", icon: "🟨" },
-  { name: "PHP & MySQL Development", issuer: "Online Certification", icon: "🐘" },
-];
-
-// ─── UTILITY HOOKS ────────────────────────────────────────────────────────────
-function useTyping(words, speed = 100) {
-  const [text, setText] = useState("");
-  const [idx, setIdx] = useState(0);
-  const [charIdx, setCharIdx] = useState(0);
-  const [deleting, setDeleting] = useState(false);
+function useTheme() {
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || "dark");
 
   useEffect(() => {
-    const current = words[idx];
-    const timeout = setTimeout(() => {
-      if (!deleting) {
-        setText(current.slice(0, charIdx + 1));
-        if (charIdx + 1 === current.length) {
-          setTimeout(() => setDeleting(true), 1800);
-        } else {
-          setCharIdx((c) => c + 1);
-        }
-      } else {
-        setText(current.slice(0, charIdx - 1));
-        if (charIdx - 1 === 0) {
-          setDeleting(false);
-          setIdx((i) => (i + 1) % words.length);
-          setCharIdx(0);
-        } else {
-          setCharIdx((c) => c - 1);
-        }
-      }
-    }, deleting ? speed / 2 : speed);
-    return () => clearTimeout(timeout);
-  }, [text, idx, charIdx, deleting, words, speed]);
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", theme === "dark" ? "#09080c" : "#f6f5f9");
+  }, [theme]);
 
-  return text;
+  // Circular reveal from the toggle button where the View Transitions API exists.
+  const toggle = (e) => {
+    const next = theme === "dark" ? "light" : "dark";
+    const apply = () => {
+      document.documentElement.dataset.theme = next;
+      setTheme(next);
+    };
+    try { localStorage.setItem("theme", next); } catch { /* private mode */ }
+
+    if (!document.startViewTransition || reducedMotion()) return apply();
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const vt = document.startViewTransition(() => flushSync(apply));
+    vt.ready.then(() => {
+      document.documentElement.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { duration: 650, easing: "cubic-bezier(.2,.7,.2,1)", pseudoElement: "::view-transition-new(root)" }
+      );
+    });
+  };
+
+  return [theme, toggle];
 }
 
-function useIntersection(ref, threshold = 0.15) {
-  const [visible, setVisible] = useState(false);
+function useClock(timeZone, withSeconds = false) {
+  const fmt = useMemo(
+    () =>
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone, hour: "2-digit", minute: "2-digit",
+        ...(withSeconds && { second: "2-digit" }), hourCycle: "h23",
+      }),
+    [timeZone, withSeconds]
+  );
+  const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) setVisible(true); }, { threshold });
-    if (ref.current) obs.observe(ref.current);
-    return () => obs.disconnect();
-  }, [ref, threshold]);
-  return visible;
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return fmt.format(now).split(":");
 }
 
-// ─── COMPONENTS ──────────────────────────────────────────────────────────────
+function useActiveSection(ids) {
+  const [active, setActive] = useState("");
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && setActive(e.target.id)),
+      { rootMargin: "-45% 0px -50% 0px" }
+    );
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    });
+    const onTop = () => window.scrollY < 200 && setActive("");
+    window.addEventListener("scroll", onTop, { passive: true });
+    return () => {
+      io.disconnect();
+      window.removeEventListener("scroll", onTop);
+    };
+  }, [ids]);
+  return active;
+}
 
-function FadeIn({ children, delay = 0, style = {} }) {
-  const ref = useRef();
-  const visible = useIntersection(ref);
+// Cursor-following glow on any `.spot` card.
+function useSpotlight() {
+  useEffect(() => {
+    const onMove = (e) => {
+      const el = e.target.closest?.(".spot");
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+      el.style.setProperty("--my", `${e.clientY - r.top}px`);
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onMove);
+  }, []);
+}
+
+// ─── Primitives ───────────────────────────────────────────────────────────────
+
+// Fades and rises into place once it scrolls into view. `instant` plays it on arrival instead: the hero is on
+// screen from the start, and waiting for the observer left its buttons hidden on short laptop screens.
+function Reveal({ as: Tag = "div", delay = 0, instant = false, className = "", style, children, ...rest }) {
+  const ref = useRef(null);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (instant) {
+      const frame = requestAnimationFrame(() => setShown(true));
+      return () => cancelAnimationFrame(frame);
+    }
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          setShown(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "0px 0px -8% 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [instant]);
   return (
-    <div
+    <Tag
       ref={ref}
-      style={{
-        opacity: visible ? 1 : 0,
-        transform: visible ? "translateY(0)" : "translateY(32px)",
-        transition: `opacity 0.7s ease ${delay}s, transform 0.7s ease ${delay}s`,
-        ...style,
-      }}
+      className={`reveal${shown ? " in" : ""}${className ? ` ${className}` : ""}`}
+      style={{ "--d": `${delay}ms`, ...style }}
+      {...rest}
     >
       {children}
-    </div>
+    </Tag>
   );
 }
 
-function Tag({ label, color }) {
+function SectionHead({ index, label, title, sub }) {
   return (
-    <span style={{
-      display: "inline-block",
-      padding: "3px 10px",
-      borderRadius: 20,
-      fontSize: 11,
-      fontWeight: 600,
-      letterSpacing: "0.04em",
-      border: `1px solid ${color}44`,
-      color: color,
-      background: `${color}14`,
-      marginRight: 6,
-      marginBottom: 6,
-      fontFamily: "'JetBrains Mono', monospace",
-    }}>
-      {label}
+    <Reveal className="sec-head">
+      <div>
+        <p className="eyebrow">
+          <span className="eyebrow-num">{index}</span>
+          {label}
+        </p>
+        <h2 className="sec-title">{title}</h2>
+      </div>
+      {sub && <p className="sec-sub">{sub}</p>}
+    </Reveal>
+  );
+}
+
+function Tags({ items }) {
+  return (
+    <ul className="tags">
+      {items.map((t) => (
+        <li key={t} className="tag">{t}</li>
+      ))}
+    </ul>
+  );
+}
+
+function LocalTime() {
+  const [h, m] = useClock(PROFILE.timezone);
+  return (
+    <span className="mono">
+      {h}<span className="blink">:</span>{m} IST
     </span>
   );
 }
 
-function SkillBar({ name, level, t, accent }) {
-  const ref = useRef();
-  const visible = useIntersection(ref);
+// ─── Nav ──────────────────────────────────────────────────────────────────────
+
+function Nav({ theme, onToggleTheme }) {
+  const active = useActiveSection(SECTION_IDS);
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const close = () => setOpen(false);
+
   return (
-    <div ref={ref} style={{ marginBottom: 14 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
-        <span style={{ fontSize: 13, color: t.text, fontWeight: 500 }}>{name}</span>
-        <span style={{ fontSize: 12, color: t.textMuted, fontFamily: "'JetBrains Mono', monospace" }}>{level}%</span>
+    <header className={`nav${scrolled ? " is-scrolled" : ""}`}>
+      <div className="progress" aria-hidden="true" />
+      <nav className="nav-pill" aria-label="Primary">
+        <a href="#top" className="brand" onClick={close}>
+          <span className="brand-mark" aria-hidden="true">P</span>
+          <span className="brand-name">{PROFILE.firstName}</span>
+        </a>
+        <ul className="nav-links">
+          {NAV.map((n) => (
+            <li key={n.id}>
+              <a href={`#${n.id}`} className={active === n.id ? "active" : undefined}>
+                {n.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <div className="nav-actions">
+          <button
+            className="icon-btn"
+            onClick={onToggleTheme}
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+          >
+            {theme === "dark" ? <I.Sun /> : <I.Moon />}
+          </button>
+          <a href="#contact" className={`btn btn-primary btn-sm nav-cta${active === "contact" ? " active" : ""}`}>
+            Let’s talk
+          </a>
+          <button
+            className="icon-btn menu-btn"
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={() => setOpen((o) => !o)}
+          >
+            {open ? <I.Close /> : <I.Menu />}
+          </button>
+        </div>
+      </nav>
+      {open && (
+        <div id="mobile-menu" className="mobile-menu">
+          {[...NAV, { id: "contact", label: "Contact" }].map((n, i) => (
+            <a key={n.id} href={`#${n.id}`} onClick={close} style={{ "--i": i }}>
+              <span className="mono">0{i + 1}</span>
+              {n.label}
+            </a>
+          ))}
+        </div>
+      )}
+    </header>
+  );
+}
+
+// ─── Hero ─────────────────────────────────────────────────────────────────────
+
+const LOG_VISIBLE = 11;
+const HEADLINE = ["I", "build", "SaaS", "backends", "that", "keep", { em: "businesses" }, "running."];
+
+function LiveLog() {
+  const fmt = useMemo(
+    () =>
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone: PROFILE.timezone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+      }),
+    []
+  );
+  const [lines, setLines] = useState(() => {
+    const now = Date.now();
+    return Array.from({ length: LOG_VISIBLE }, (_, i) => ({
+      id: i,
+      ...LOG_LINES[i % LOG_LINES.length],
+      t: fmt.format(now - (LOG_VISIBLE - i) * 1800),
+    }));
+  });
+
+  useEffect(() => {
+    if (reducedMotion()) return;
+    let n = LOG_VISIBLE;
+    const id = setInterval(() => {
+      if (document.hidden) return;
+      const line = { id: n, ...LOG_LINES[n % LOG_LINES.length], t: fmt.format(Date.now()) };
+      n += 1;
+      setLines((prev) => [...prev.slice(-(LOG_VISIBLE - 1)), line]);
+    }, 1800);
+    return () => clearInterval(id);
+  }, [fmt]);
+
+  return (
+    <div className="term surface-dark" aria-hidden="true">
+      <div className="term-bar">
+        <i /><i /><i />
+        <span className="term-title">~/pos-saas — app.log</span>
+        <span className="term-live"><span className="dot" />live</span>
       </div>
-      <div style={{ height: 5, background: t.border, borderRadius: 8, overflow: "hidden" }}>
-        <div style={{
-          height: "100%",
-          width: visible ? `${level}%` : "0%",
-          background: `linear-gradient(90deg, ${accent}, ${t.accentAlt})`,
-          borderRadius: 8,
-          transition: "width 1.2s cubic-bezier(0.4, 0, 0.2, 1) 0.3s",
-          boxShadow: `0 0 8px ${accent}60`,
-        }} />
+      <div className="term-body">
+        {lines.map((l) => (
+          <div key={l.id} className="log">
+            <span className="log-time">{l.t}</span>
+            <span className={`log-kind tone-${l.tone}`}>{l.kind}</span>
+            <span className="log-msg">{l.msg}</span>
+            <span className="log-status">
+              {l.status}
+              {l.ms && <span className="log-ms"> {l.ms}</span>}
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="term-foot">
+        <span className="prompt">$</span> php artisan queue:work redis --tries=3
+        <span className="caret" />
       </div>
     </div>
   );
 }
 
-function ProjectCard({ project, t }) {
-  const [hovered, setHovered] = useState(false);
+function Hero() {
   return (
-    <div
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        background: t.bgCard,
-        border: `1px solid ${hovered ? project.color + "44" : t.border}`,
-        borderRadius: 16,
-        padding: "24px",
-        transition: "all 0.3s ease",
-        transform: hovered ? "translateY(-6px)" : "none",
-        boxShadow: hovered ? `0 20px 40px ${project.color}18` : "none",
-        cursor: "default",
-        display: "flex",
-        flexDirection: "column",
-        gap: 12,
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
-        <div>
-          <span style={{ fontSize: 28 }}>{project.icon}</span>
-          <h3 style={{ margin: "8px 0 4px", fontSize: 17, fontWeight: 700, color: t.text, fontFamily: "'Clash Display', sans-serif" }}>
-            {project.title}
-          </h3>
-          <span style={{
-            fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase",
-            color: project.color, border: `1px solid ${project.color}44`, borderRadius: 20,
-            padding: "2px 8px", fontFamily: "'JetBrains Mono', monospace",
-          }}>
-            {project.category}
+    <section id="top" className="hero">
+      <div className="hero-bg" aria-hidden="true" />
+      <div className="container">
+        <div className="hero-grid">
+          <div className="hero-copy">
+            <Reveal instant className="hero-meta">
+              <span className="chip">
+                <span className="dot" />
+                {PROFILE.openToWork ? "Open to opportunities" : PROFILE.role}
+              </span>
+              <span className="chip">
+                <LocalTime /> · Chennai, IN
+              </span>
+            </Reveal>
+
+            <h1 className="hero-title">
+              <span className="sr-only">I build SaaS backends that keep businesses running.</span>
+              {HEADLINE.map((w, i) => (
+                <span key={i}>
+                  <span className="w" aria-hidden="true">
+                    <span style={{ "--i": i }}>{typeof w === "string" ? w : <em>{w.em}</em>}</span>
+                  </span>{" "}
+                </span>
+              ))}
+            </h1>
+
+            <Reveal instant as="p" className="hero-lede" delay={450}>
+              I’m <strong>{PROFILE.name}</strong>, a software developer with 3.5+ years of shipping
+              multi-tenant POS platforms, REST APIs and payment integrations in{" "}
+              <strong>PHP, Laravel and React</strong>, for restaurants, kiosks, retail, gyms, salons
+              and laundries.
+            </Reveal>
+
+            <Reveal instant className="hero-ctas" delay={550}>
+              <a href="#work" className="btn btn-primary">
+                View selected work <I.ArrowDown />
+              </a>
+              {PROFILE.resume && (
+                <a href={PROFILE.resume} download className="btn btn-ghost">
+                  <I.Download /> Download CV
+                </a>
+              )}
+            </Reveal>
+          </div>
+
+          <Reveal instant className="hero-visual" delay={300}>
+            <LiveLog />
+            <div className="float-badge" aria-hidden="true">
+              <span className="float-icon"><I.Check size={14} /></span>
+              <span>
+                <strong>Payment verified</strong>
+                <small>M-Pesa · webhook → queue</small>
+              </span>
+            </div>
+          </Reveal>
+        </div>
+
+        <dl className="stats">
+          {STATS.map((s, i) => (
+            <Reveal key={s.label} className="stat" delay={i * 80}>
+              <dt className="stat-label">{s.label}</dt>
+              <dd className="stat-num">
+                {s.value}
+                <span>{s.suffix}</span>
+              </dd>
+            </Reveal>
+          ))}
+        </dl>
+      </div>
+    </section>
+  );
+}
+
+function Marquee() {
+  const group = (hidden) => (
+    <ul className="marquee-group" aria-hidden={hidden || undefined}>
+      {MARQUEE.map((m) => (
+        <li key={m}>{m}</li>
+      ))}
+    </ul>
+  );
+  return (
+    <div className="marquee" aria-label="Technologies I work with">
+      <div className="marquee-track">
+        {group(false)}
+        {group(true)}
+      </div>
+    </div>
+  );
+}
+
+// ─── Work ─────────────────────────────────────────────────────────────────────
+
+const MINI_ICONS = { code: I.Code, wallet: I.Wallet, layers: I.Layers };
+
+function Work() {
+  return (
+    <section id="work" className="section">
+      <div className="container">
+        <SectionHead
+          index="01"
+          label="Selected work"
+          title={<>Systems I’ve <em>shipped</em></>}
+          sub="Most of my work lives behind logins and APIs, so here’s how each system moves data instead of screenshots."
+        />
+
+        <div className="work-list">
+          {PROJECTS.map((p, i) => (
+            <Reveal as="article" key={p.title} className="card spot project">
+              <div className="project-body">
+                <div className="project-top">
+                  <span className="project-num">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="project-meta">{p.meta}</span>
+                </div>
+                <h3 className="project-title">{p.title}</h3>
+                <p className="project-summary">{p.summary}</p>
+                <ul className="ticks">
+                  {p.points.map((pt) => (
+                    <li key={pt}>{pt}</li>
+                  ))}
+                </ul>
+                <Tags items={p.tags} />
+              </div>
+              <div className="diagram">
+                <div className="diagram-top">
+                  <span>architecture</span>
+                  <span>fig. {String(i + 1).padStart(2, "0")}</span>
+                </div>
+                <Flow flow={p.flow} captions={p.captions} core={p.core} title={p.title} />
+              </div>
+            </Reveal>
+          ))}
+        </div>
+
+        <div className="minis">
+          {MORE_WORK.map((m, i) => {
+            const Icon = MINI_ICONS[m.icon];
+            return (
+              <Reveal as="article" key={m.title} className="card spot mini" delay={i * 90}>
+                <span className="mini-icon"><Icon size={20} /></span>
+                <h3>{m.title}</h3>
+                <p>{m.text}</p>
+                <Tags items={m.tags} />
+              </Reveal>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ─── Experience ───────────────────────────────────────────────────────────────
+
+function Experience() {
+  return (
+    <section id="experience" className="section">
+      <div className="container">
+        <SectionHead
+          index="02"
+          label="Experience"
+          title={<>Where I’ve <em>worked</em></>}
+          sub="Two companies, one through-line: production software that businesses depend on every day."
+        />
+        <div className="xp-list">
+          {EXPERIENCE.map((x) => (
+            <Reveal as="article" key={x.company} className="xp">
+              <div className="xp-when">
+                <span>{x.period}</span>
+                <span className="xp-loc">{x.location}</span>
+                {x.current && (
+                  <span className="xp-now"><span className="dot" />Current role</span>
+                )}
+              </div>
+              <div className="xp-main">
+                <h3 className="xp-role">{x.role}</h3>
+                <p className="xp-company">at <em>{x.company}</em></p>
+                <ul className="xp-points">
+                  {x.points.map((pt) => (
+                    <li key={pt}>{pt}</li>
+                  ))}
+                </ul>
+                <Tags items={x.stack} />
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ─── Stack ────────────────────────────────────────────────────────────────────
+
+function Stack() {
+  return (
+    <section id="stack" className="section">
+      <div className="container">
+        <SectionHead
+          index="03"
+          label="Stack"
+          title={<>The <em>toolkit</em></>}
+          sub="Backend-first, comfortable across the stack, and very at home wiring third-party APIs together."
+        />
+        <div className="stack-grid">
+          {SKILLS.map((s, i) => (
+            <Reveal key={s.group} className="card spot stack-card" delay={(i % 3) * 80}>
+              <div className="stack-head">
+                <h3>{s.group}</h3>
+                <span className="mono">{String(s.items.length).padStart(2, "0")}</span>
+              </div>
+              <ul className="skills">
+                {s.items.map((it) => (
+                  <li key={it} className="skill">{it}</li>
+                ))}
+              </ul>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ─── About ────────────────────────────────────────────────────────────────────
+
+function ClockTile() {
+  const [h, m, s] = useClock(PROFILE.timezone, true);
+  return (
+    <Reveal className="card spot tile b-time" delay={80}>
+      <p className="tile-label">Local time</p>
+      <p className="clock">
+        {h}<span className="blink">:</span>{m}
+        <span className="clock-s">{s}</span>
+      </p>
+      <p className="tile-foot">
+        Chennai, India
+        <span className="mono">{PROFILE.tzLabel}</span>
+      </p>
+    </Reveal>
+  );
+}
+
+function About() {
+  const current = EXPERIENCE.find((x) => x.current);
+  return (
+    <section id="about" className="section">
+      <div className="container">
+        <SectionHead index="04" label="About" title={<>A bit <em>about</em> me</>} />
+        <div className="bento">
+          <Reveal className="card spot tile b-about">
+            <p className="tile-label">Hello</p>
+            <p className="about-big">
+              I’m a backend-leaning developer who likes the parts of software most people never see:
+              the <em>queues</em>, the <em>webhooks</em>, the payment callbacks that have to work every
+              single time.
+            </p>
+            <p className="about-small">
+              I design backend architecture, build REST APIs, and integrate the services businesses
+              run on: payment gateways, WhatsApp Cloud API, Apple and Google Wallet, delivery
+              aggregators. I care about performance, clean architecture, and production-ready code
+              the next developer can maintain.
+            </p>
+          </Reveal>
+
+          <ClockTile />
+
+          {current && (
+            <Reveal className="card spot tile b-now" delay={160}>
+              <p className="tile-label">Currently</p>
+              <p className="tile-strong">{current.role}</p>
+              <p className="tile-muted">@ {current.company}</p>
+              <p className="tile-foot"><span className="mono">Since {current.period.split(" — ")[0]}</span></p>
+            </Reveal>
+          )}
+
+          <Reveal className="card spot tile b-edu" delay={80}>
+            <p className="tile-label">Education</p>
+            <div className="edu">
+              <div>
+                <p className="tile-strong">{EDUCATION.degree}</p>
+                <p className="tile-muted">{EDUCATION.school}</p>
+              </div>
+              <span className="mono edu-years">{EDUCATION.years}</span>
+            </div>
+          </Reveal>
+
+          <Reveal className="card spot tile b-ind">
+            <p className="tile-label">Products I’ve built for</p>
+            <ul className="skills">
+              {INDUSTRIES.map((x) => (
+                <li key={x} className="skill">{x}</li>
+              ))}
+            </ul>
+            <span className="ghost-num" aria-hidden="true">
+              {String(INDUSTRIES.length).padStart(2, "0")}
+            </span>
+          </Reveal>
+
+          <Reveal className="card spot tile b-focus" delay={80}>
+            <p className="tile-label">What I care about</p>
+            <ul className="focus">
+              {FOCUS.map((f, i) => (
+                <li key={f.title}>
+                  <span className="mono">0{i + 1}</span>
+                  <div>
+                    <strong>{f.title}</strong>
+                    <p>{f.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Reveal>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ─── Contact & footer ─────────────────────────────────────────────────────────
+
+function Contact() {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(PROFILE.email);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.location.href = `mailto:${PROFILE.email}`;
+    }
+  };
+
+  return (
+    <section id="contact" className="section contact">
+      <div className="container">
+        <Reveal className="contact-card surface-dark">
+          <div className="contact-glow" aria-hidden="true" />
+          <p className="eyebrow">
+            <span className="eyebrow-num">05</span>Contact
+          </p>
+          <h2 className="contact-title">
+            Let’s build something
+            <br />
+            that <em>scales.</em>
+          </h2>
+          <p className="contact-sub">
+            Open to new opportunities and collaborations. Email is the fastest way to reach me.
+          </p>
+
+          <div className="email-row">
+            <a href={`mailto:${PROFILE.email}`}>{PROFILE.email}</a>
+            <button
+              className="btn btn-primary btn-sm copy-btn"
+              onClick={copy}
+              aria-label={copied ? "Email copied" : "Copy email address"}
+            >
+              {copied ? <I.Check size={16} /> : <I.Copy size={16} />}
+              <span className="copy-label" aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+            </button>
+          </div>
+
+          <div className="contact-links">
+            <a className="btn btn-ghost" href={PROFILE.linkedin} target="_blank" rel="noopener noreferrer">
+              <I.LinkedIn size={16} /> LinkedIn <I.ArrowUpRight size={14} className="arrow" />
+            </a>
+            <a className="btn btn-ghost" href={PROFILE.github} target="_blank" rel="noopener noreferrer">
+              <I.GitHub size={16} /> GitHub <I.ArrowUpRight size={14} className="arrow" />
+            </a>
+            <a className="btn btn-ghost" href={PROFILE.phoneHref}>
+              <I.Phone size={16} /> {PROFILE.phone}
+            </a>
+            {PROFILE.resume && (
+              <a className="btn btn-ghost" href={PROFILE.resume} download>
+                <I.Download size={16} /> CV
+              </a>
+            )}
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="footer">
+      <div className="container">
+        <div className="footer-row">
+          <span>© {new Date().getFullYear()} {PROFILE.name}</span>
+          <span>
+            <LocalTime /> · Chennai
+          </span>
+          <span className="footer-links">
+            <a href={PROFILE.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><I.LinkedIn size={16} /></a>
+            <a href={PROFILE.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub"><I.GitHub size={16} /></a>
+            <a href={`mailto:${PROFILE.email}`} aria-label="Email"><I.Mail size={16} /></a>
+            <a href="#top" className="to-top">Back to top <I.ArrowUp size={14} /></a>
           </span>
         </div>
-      </div>
-      <p style={{ fontSize: 13.5, color: t.textMuted, lineHeight: 1.65, margin: 0 }}>{project.description}</p>
-      <div>
-        <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: t.textDim, marginBottom: 8 }}>KEY FEATURES</p>
-        <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 4 }}>
-          {project.features.slice(0, 4).map((f, i) => (
-            <li key={i} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, color: t.textMuted }}>
-              <span style={{ width: 5, height: 5, borderRadius: "50%", background: project.color, flexShrink: 0 }} />
-              {f}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div style={{ marginTop: "auto" }}>
-        {project.tech.map((tech) => <Tag key={tech} label={tech} color={project.color} />)}
-      </div>
-    </div>
-  );
-}
-
-function TimelineItem({ item, t, idx }) {
-  const ref = useRef();
-  const visible = useIntersection(ref);
-  return (
-    <div
-      ref={ref}
-      style={{
-        display: "flex", gap: 24,
-        opacity: visible ? 1 : 0,
-        transform: visible ? "translateX(0)" : "translateX(-24px)",
-        transition: `all 0.6s ease ${idx * 0.15}s`,
-      }}
-    >
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-        <div style={{
-          width: 14, height: 14, borderRadius: "50%", flexShrink: 0, marginTop: 4,
-          background: item.current ? t.accent : t.textDim,
-          boxShadow: item.current ? `0 0 12px ${t.accent}` : "none",
-          border: `2px solid ${item.current ? t.accent : t.textDim}`,
-        }} />
-        {idx === 0 && <div style={{ width: 2, flexGrow: 1, marginTop: 8, background: `linear-gradient(to bottom, ${t.accent}, ${t.border})` }} />}
-      </div>
-      <div style={{
-        background: t.bgCard, border: `1px solid ${t.border}`, borderRadius: 14,
-        padding: "20px 24px", flex: 1, marginBottom: 24,
-      }}>
-        <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, marginBottom: 4 }}>
-          <div>
-            <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: t.text, fontFamily: "'Clash Display', sans-serif" }}>{item.role}</h3>
-            <p style={{ margin: "4px 0 0", fontSize: 14, color: t.accent, fontWeight: 600 }}>{item.company}</p>
-          </div>
-          <div style={{ textAlign: "right" }}>
-            <span style={{
-              fontSize: 11, fontFamily: "'JetBrains Mono', monospace", fontWeight: 600,
-              color: item.current ? t.accentAlt : t.textMuted,
-              background: item.current ? `${t.accentAlt}18` : t.bgGlass,
-              border: `1px solid ${item.current ? t.accentAlt + "44" : t.border}`,
-              padding: "3px 10px", borderRadius: 20,
-            }}>
-              {item.current ? "● CURRENT" : item.period}
-            </span>
-            {!item.current && <p style={{ margin: "4px 0 0", fontSize: 11, color: t.textDim, textAlign: "right" }}>{item.period}</p>}
-            <p style={{ margin: "4px 0 0", fontSize: 12, color: t.textDim }}>{item.location}</p>
-          </div>
-        </div>
-        <ul style={{ margin: "12px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 6 }}>
-          {item.points.map((p, i) => (
-            <li key={i} style={{ display: "flex", gap: 8, fontSize: 13, color: t.textMuted, lineHeight: 1.5 }}>
-              <span style={{ color: t.accent, marginTop: 2, flexShrink: 0 }}>→</span>
-              {p}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  );
-}
-
-// ─── SECTIONS ─────────────────────────────────────────────────────────────────
-
-function Hero({ t, scrollTo }) {
-  const typed = useTyping(["Full Stack Developer", "SaaS Engineer", "Laravel Expert", "React.js Developer", "POS Specialist"]);
-
-  return (
-    <section id="home" style={{ minHeight: "100vh", display: "flex", alignItems: "center", position: "relative", overflow: "hidden" }}>
-      {/* Background effects */}
-      <div style={{
-        position: "absolute", inset: 0, pointerEvents: "none",
-        background: `radial-gradient(ellipse 60% 60% at 70% 40%, ${t.accentGlow}, transparent)`,
-      }} />
-      <div style={{
-        position: "absolute", top: 120, right: "8%",
-        width: 320, height: 320, borderRadius: "50%",
-        background: `radial-gradient(circle, ${t.accentGlow} 0%, transparent 70%)`,
-        pointerEvents: "none",
-      }} />
-      {/* Grid pattern */}
-      <div style={{
-        position: "absolute", inset: 0, pointerEvents: "none", opacity: 0.03,
-        backgroundImage: `linear-gradient(${t.text} 1px, transparent 1px), linear-gradient(90deg, ${t.text} 1px, transparent 1px)`,
-        backgroundSize: "50px 50px",
-      }} />
-
-      <div style={{ width: "100%", maxWidth: 1100, margin: "0 auto", padding: "0 24px", paddingTop: 80 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 60, flexWrap: "wrap" }}>
-          <div style={{ flex: 1, minWidth: 280 }}>
-            <div style={{
-              display: "inline-flex", alignItems: "center", gap: 8,
-              border: `1px solid ${t.borderAccent}`, borderRadius: 24, padding: "6px 14px",
-              background: t.accentGlow, marginBottom: 24,
-            }}>
-              <span style={{ width: 7, height: 7, borderRadius: "50%", background: t.accentAlt, animation: "pulse 2s infinite" }} />
-              {/* <span style={{ fontSize: 12, color: t.accent, fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, letterSpacing: "0.05em" }}>
-                AVAILABLE FOR OPPORTUNITIES
-              </span> */}
-            </div>
-
-            <h1 style={{
-              fontSize: "clamp(2.4rem, 6vw, 4rem)", fontWeight: 900, lineHeight: 1.05,
-              fontFamily: "'Clash Display', sans-serif", color: t.text, margin: "0 0 8px",
-            }}>
-              PALANIVEL
-            </h1>
-            <div style={{
-              fontSize: "clamp(1.1rem, 3vw, 1.5rem)", fontWeight: 700,
-              fontFamily: "'Clash Display', sans-serif",
-              background: `linear-gradient(135deg, ${t.grad1}, ${t.grad2})`,
-              WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
-              marginBottom: 20, minHeight: "2rem",
-            }}>
-              {typed}<span style={{ WebkitTextFillColor: t.accent, animation: "blink 1s step-end infinite" }}>_</span>
-            </div>
-
-            <p style={{ fontSize: 15, color: t.textMuted, lineHeight: 1.75, maxWidth: 520, marginBottom: 32 }}>
-              Full Stack Web Developer specializing in scalable SaaS restaurant POS systems, kiosk ordering platforms, payment gateway integrations, and modern web applications. Based in Chennai, Tamil Nadu.
-            </p>
-
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <button
-                onClick={() => scrollTo("projects")}
-                style={{
-                  padding: "12px 28px", borderRadius: 10, fontWeight: 700, fontSize: 14,
-                  background: `linear-gradient(135deg, ${t.grad1}, ${t.grad2})`,
-                  color: "#fff", border: "none", cursor: "pointer",
-                  fontFamily: "'Clash Display', sans-serif", letterSpacing: "0.04em",
-                  boxShadow: `0 8px 24px ${t.accent}44`,
-                  transition: "transform 0.2s, box-shadow 0.2s",
-                }}
-                onMouseEnter={e => { e.target.style.transform = "translateY(-2px)"; e.target.style.boxShadow = `0 12px 32px ${t.accent}66`; }}
-                onMouseLeave={e => { e.target.style.transform = "none"; e.target.style.boxShadow = `0 8px 24px ${t.accent}44`; }}
-              >
-                View Projects
-              </button>
-              <a
-                href="mailto:velumsd2109@gmail.com"
-                style={{
-                  padding: "12px 28px", borderRadius: 10, fontWeight: 700, fontSize: 14,
-                  background: "transparent", color: t.accent,
-                  border: `1px solid ${t.borderAccent}`, cursor: "pointer",
-                  fontFamily: "'Clash Display', sans-serif", letterSpacing: "0.04em",
-                  textDecoration: "none", transition: "background 0.2s, border 0.2s",
-                  display: "inline-block",
-                }}
-                onMouseEnter={e => { e.currentTarget.style.background = t.accentGlow; }}
-                onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}
-              >
-                Contact Me
-              </a>
-            </div>
-
-            <div style={{ display: "flex", gap: 20, marginTop: 32, flexWrap: "wrap" }}>
-              {[
-                { label: "2.8 Years", sub: "Experience" },
-                { label: "10+", sub: "Projects" },
-                { label: "2", sub: "Companies" },
-              ].map((s) => (
-                <div key={s.label}>
-                  <div style={{ fontSize: 22, fontWeight: 900, color: t.text, fontFamily: "'Clash Display', sans-serif" }}>{s.label}</div>
-                  <div style={{ fontSize: 12, color: t.textMuted, fontWeight: 500 }}>{s.sub}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Profile card */}
-          <div style={{ flexShrink: 0 }}>
-            <div style={{
-              width: 260, height: 320, borderRadius: 24,
-              background: t.bgCard,
-              border: `1px solid ${t.border}`,
-              display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12,
-              position: "relative", overflow: "hidden",
-              boxShadow: `0 40px 80px ${t.accent}18`,
-            }}>
-              <div style={{
-                position: "absolute", inset: 0,
-                background: `radial-gradient(circle at 50% 0%, ${t.accentGlow}, transparent 60%)`,
-                pointerEvents: "none",
-              }} />
-              <div style={{
-                width: 100, height: 100, borderRadius: "50%",
-                background: `linear-gradient(135deg, ${t.grad1}, ${t.grad2})`,
-                display: "flex", alignItems: "center", justifyContent: "center",
-                fontSize: 40, fontWeight: 900, color: "#fff",
-                fontFamily: "'Clash Display', sans-serif",
-                boxShadow: `0 0 32px ${t.accent}66`,
-              }}>
-                P
-              </div>
-              <div style={{ textAlign: "center", padding: "0 20px" }}>
-                <h3 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: t.text, fontFamily: "'Clash Display', sans-serif" }}>PALANIVEL</h3>
-                <p style={{ margin: "4px 0 0", fontSize: 12, color: t.textMuted }}>Full Stack Developer</p>
-                <p style={{ margin: "4px 0 0", fontSize: 11, color: t.textDim }}>📍 Chennai, Tamil Nadu</p>
-              </div>
-              <div style={{ display: "flex", gap: 10, marginTop: 4 }}>
-                {[
-                  { icon: "💼", href: "https://www.linkedin.com/in/palanivelp" },
-                  { icon: "⚡", href: "https://github.com/palanivel-p/" },
-                  { icon: "✉️", href: "mailto:velumsd210@gmail.com" },
-                ].map((s) => (
-                  <a key={s.icon} href={s.href} target="_blank" rel="noopener noreferrer"
-                    style={{
-                      width: 36, height: 36, borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center",
-                      background: t.bgGlass, border: `1px solid ${t.border}`,
-                      fontSize: 16, textDecoration: "none", transition: "border 0.2s",
-                    }}
-                  >
-                    {s.icon}
-                  </a>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div style={{ display: "flex", gap: 12, marginTop: 56, flexWrap: "wrap" }}>
-          {["PHP", "Laravel", "React.js", "MySQL", "REST API", "SaaS", "POS Systems"].map(tag => (
-            <span key={tag} style={{
-              fontSize: 11, padding: "4px 12px", borderRadius: 20,
-              border: `1px solid ${t.border}`, color: t.textMuted,
-              fontFamily: "'JetBrains Mono', monospace", fontWeight: 500,
-            }}>{tag}</span>
-          ))}
-        </div>
-      </div>
-
-      <style>{`
-        @keyframes blink { 50% { opacity: 0 } }
-        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
-      `}</style>
-    </section>
-  );
-}
-
-function About({ t }) {
-  return (
-    <section id="about" style={{ padding: "100px 0", position: "relative" }}>
-      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 24px" }}>
-        <FadeIn>
-          <div style={{ display: "inline-flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-            {/* <span style={{ fontSize: 11, fontFamily: "'JetBrains Mono', monospace", color: t.accent, fontWeight: 600, letterSpacing: "0.1em" }}>01 // ABOUT</span> */}
-          </div>
-          <h2 style={{ fontSize: "clamp(2rem, 4vw, 2.8rem)", fontWeight: 900, color: t.text, fontFamily: "'Clash Display', sans-serif", margin: "0 0 48px" }}>
-            About Me
-          </h2>
-        </FadeIn>
-
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 32 }}>
-          <FadeIn delay={0.1}>
-            <div style={{ background: t.bgCard, border: `1px solid ${t.border}`, borderRadius: 16, padding: "28px" }}>
-              <span style={{ fontSize: 28, marginBottom: 12, display: "block" }}>👨‍💻</span>
-              <h3 style={{ margin: "0 0 12px", fontSize: 16, fontWeight: 700, color: t.text, fontFamily: "'Clash Display', sans-serif" }}>Who I Am</h3>
-              <p style={{ margin: 0, fontSize: 14, color: t.textMuted, lineHeight: 1.8 }}>
-                Passionate Web Developer with experience in developing scalable SaaS applications, POS billing systems, kiosk ordering platforms, REST APIs, and third-party integrations. Skilled in both frontend and backend development using Core PHP, Laravel, React.js, JavaScript, and MySQL.
-              </p>
-            </div>
-          </FadeIn>
-          <FadeIn delay={0.2}>
-            <div style={{ background: t.bgCard, border: `1px solid ${t.border}`, borderRadius: 16, padding: "28px" }}>
-              <span style={{ fontSize: 28, marginBottom: 12, display: "block" }}>🚀</span>
-              <h3 style={{ margin: "0 0 12px", fontSize: 16, fontWeight: 700, color: t.text, fontFamily: "'Clash Display', sans-serif" }}>What I Build</h3>
-              <p style={{ margin: 0, fontSize: 14, color: t.textMuted, lineHeight: 1.8 }}>
-                Currently building restaurant POS SaaS products, kiosk systems, payment integrations (Pesapal, M-Pesa), WhatsApp integrations, feedback aggregator platforms, and microservice-based solutions for the hospitality industry.
-              </p>
-            </div>
-          </FadeIn>
-          <FadeIn delay={0.3}>
-            <div style={{ background: t.bgCard, border: `1px solid ${t.border}`, borderRadius: 16, padding: "28px" }}>
-              <span style={{ fontSize: 28, marginBottom: 12, display: "block" }}>🎯</span>
-              <h3 style={{ margin: "0 0 12px", fontSize: 16, fontWeight: 700, color: t.text, fontFamily: "'Clash Display', sans-serif" }}>Career Goal</h3>
-              <p style={{ margin: 0, fontSize: 14, color: t.textMuted, lineHeight: 1.8 }}>
-                To become a highly skilled Full Stack Developer specializing in scalable SaaS products, cloud-ready applications, and modern frontend technologies — continuously improving expertise in React.js, backend architecture, and microservices.
-              </p>
-            </div>
-          </FadeIn>
-        </div>
-
-        <FadeIn delay={0.2} style={{ marginTop: 32 }}>
-          <div style={{
-            background: t.bgCard, border: `1px solid ${t.borderAccent}`,
-            borderRadius: 16, padding: "28px 32px",
-            borderLeft: `4px solid ${t.accent}`,
-          }}>
-            <p style={{ margin: 0, fontSize: 15, color: t.textMuted, lineHeight: 1.85, fontStyle: "italic" }}>
-              "Web Developer with hands-on experience in designing and developing scalable SaaS-based restaurant POS systems, kiosk ordering applications, billing software, and business management platforms. Strong expertise in frontend and backend development using Core PHP, Laravel, React.js, JavaScript, AJAX, Bootstrap, and MySQL. Experienced in payment gateway integrations such as Pesapal and M-Pesa, WhatsApp integrations, REST APIs, microservices, and third-party API integrations."
-            </p>
-            <p style={{ margin: "12px 0 0", fontSize: 12, color: t.accent, fontFamily: "'JetBrains Mono', monospace", fontWeight: 600 }}>— Professional Summary</p>
-          </div>
-        </FadeIn>
-
-        <FadeIn delay={0.3} style={{ marginTop: 32 }}>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            {[
-              { icon: "📧", label: "velumsd2109@gmail.com", href: "mailto:velumsd2109@gmail.com" },
-              { icon: "📞", label: "+91 6382972009", href: "tel:+916382972009" },
-              { icon: "📍", label: "Chennai, Tamil Nadu", href: null },
-              { icon: "🔗", label: "LinkedIn", href: "https://www.linkedin.com/in/palanivelp" },
-              { icon: "⚡", label: "GitHub", href: "https://github.com/palanivel-p/" },
-            ].map((item) => (
-              <a
-                key={item.label}
-                href={item.href || "#"}
-                target={item.href?.startsWith("http") ? "_blank" : undefined}
-                rel="noopener noreferrer"
-                style={{
-                  display: "inline-flex", alignItems: "center", gap: 6,
-                  padding: "7px 14px", borderRadius: 10, fontSize: 13,
-                  background: t.bgCard, border: `1px solid ${t.border}`,
-                  color: t.textMuted, textDecoration: "none",
-                  transition: "border 0.2s, color 0.2s",
-                }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = t.accent; e.currentTarget.style.color = t.accent; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = t.border; e.currentTarget.style.color = t.textMuted; }}
-              >
-                <span>{item.icon}</span>{item.label}
-              </a>
-            ))}
-          </div>
-        </FadeIn>
-      </div>
-    </section>
-  );
-}
-
-function Skills({ t }) {
-  const [activeTab, setActiveTab] = useState("Frontend");
-  const tabs = Object.keys(SKILLS);
-
-  return (
-    <section id="skills" style={{ padding: "100px 0", background: t.bgCard }}>
-      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 24px" }}>
-        <FadeIn>
-          <div style={{ display: "inline-flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-            {/* <span style={{ fontSize: 11, fontFamily: "'JetBrains Mono', monospace", color: t.accent, fontWeight: 600, letterSpacing: "0.1em" }}>02 // SKILLS</span> */}
-          </div>
-          <h2 style={{ fontSize: "clamp(2rem, 4vw, 2.8rem)", fontWeight: 900, color: t.text, fontFamily: "'Clash Display', sans-serif", margin: "0 0 48px" }}>
-            Technical Skills
-          </h2>
-        </FadeIn>
-
-        <FadeIn delay={0.1}>
-          <div style={{ display: "flex", gap: 8, marginBottom: 32, flexWrap: "wrap" }}>
-            {tabs.map(tab => (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                style={{
-                  padding: "8px 18px", borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: "pointer",
-                  fontFamily: "'Clash Display', sans-serif", transition: "all 0.2s", border: "none",
-                  background: activeTab === tab ? `linear-gradient(135deg, ${t.grad1}, ${t.grad2})` : t.bg,
-                  color: activeTab === tab ? "#fff" : t.textMuted,
-                  boxShadow: activeTab === tab ? `0 4px 16px ${t.accent}44` : "none",
-                }}
-              >
-                {tab}
-              </button>
-            ))}
-          </div>
-        </FadeIn>
-
-        <FadeIn delay={0.2}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 32 }}>
-            {SKILLS[activeTab].map((skill, i) => (
-              <SkillBar key={skill.name} name={skill.name} level={skill.level} t={t} accent={t.accent} />
-            ))}
-          </div>
-        </FadeIn>
-
-        {/* Other skill badges */}
-        <FadeIn delay={0.3} style={{ marginTop: 48 }}>
-          <p style={{ fontSize: 11, fontFamily: "'JetBrains Mono', monospace", color: t.textDim, fontWeight: 600, letterSpacing: "0.1em", marginBottom: 16 }}>
-            ALSO SKILLED IN
-          </p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            {["MQTT", "Payment Gateway Integration", "Third-party APIs", "WhatsApp API", "Excel/PDF Generation", "Responsive Design", "Performance Optimization", "Plesk", "Hostinger", "XAMPP"].map(skill => (
-              <span key={skill} style={{
-                padding: "6px 14px", borderRadius: 20, fontSize: 12, fontWeight: 500,
-                border: `1px solid ${t.border}`, color: t.textMuted,
-                fontFamily: "'JetBrains Mono', monospace",
-                transition: "border 0.2s, color 0.2s", cursor: "default",
-              }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = t.accent; e.currentTarget.style.color = t.accent; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = t.border; e.currentTarget.style.color = t.textMuted; }}
-              >
-                {skill}
-              </span>
-            ))}
-          </div>
-        </FadeIn>
-      </div>
-    </section>
-  );
-}
-
-function Projects({ t }) {
-  const [filter, setFilter] = useState("All");
-  const categories = ["All", "SaaS", "React", "Integration", "Laravel", "ERP"];
-  const filtered = filter === "All" ? PROJECTS : PROJECTS.filter(p => p.category === filter);
-
-  return (
-    <section id="projects" style={{ padding: "100px 0" }}>
-      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 24px" }}>
-        <FadeIn>
-          <div style={{ display: "inline-flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-            {/* <span style={{ fontSize: 11, fontFamily: "'JetBrains Mono', monospace", color: t.accent, fontWeight: 600, letterSpacing: "0.1em" }}>03 // PROJECTS</span> */}
-          </div>
-          <h2 style={{ fontSize: "clamp(2rem, 4vw, 2.8rem)", fontWeight: 900, color: t.text, fontFamily: "'Clash Display', sans-serif", margin: "0 0 16px" }}>
-            Featured Work
-          </h2>
-          <p style={{ fontSize: 15, color: t.textMuted, marginBottom: 40 }}>Projects I've built from concept to production.</p>
-        </FadeIn>
-
-        <FadeIn delay={0.1}>
-          <div style={{ display: "flex", gap: 8, marginBottom: 36, flexWrap: "wrap" }}>
-            {categories.map(cat => (
-              <button key={cat} onClick={() => setFilter(cat)} style={{
-                padding: "6px 16px", borderRadius: 20, fontSize: 12, fontWeight: 600, cursor: "pointer",
-                border: `1px solid ${filter === cat ? t.accent : t.border}`,
-                background: filter === cat ? t.accentGlow : "transparent",
-                color: filter === cat ? t.accent : t.textMuted,
-                fontFamily: "'JetBrains Mono', monospace", transition: "all 0.2s",
-              }}>
-                {cat}
-              </button>
-            ))}
-          </div>
-        </FadeIn>
-
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 24 }}>
-          {filtered.map((project, i) => (
-            <FadeIn key={project.title} delay={i * 0.08}>
-              <ProjectCard project={project} t={t} />
-            </FadeIn>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Experience({ t }) {
-  return (
-    <section id="experience" style={{ padding: "100px 0", background: t.bgCard }}>
-      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 24px" }}>
-        <FadeIn>
-          {/* <span style={{ fontSize: 11, fontFamily: "'JetBrains Mono', monospace", color: t.accent, fontWeight: 600, letterSpacing: "0.1em" }}>04 // EXPERIENCE</span> */}
-          <h2 style={{ fontSize: "clamp(2rem, 4vw, 2.8rem)", fontWeight: 900, color: t.text, fontFamily: "'Clash Display', sans-serif", margin: "12px 0 48px" }}>
-            Work History
-          </h2>
-        </FadeIn>
-
-        <div style={{ maxWidth: 740 }}>
-          {EXPERIENCE.map((item, i) => (
-            <TimelineItem key={item.company} item={item} t={t} idx={i} />
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Education({ t }) {
-  return (
-    <section id="education" style={{ padding: "100px 0" }}>
-      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 24px" }}>
-        <FadeIn>
-          {/* <span style={{ fontSize: 11, fontFamily: "'JetBrains Mono', monospace", color: t.accent, fontWeight: 600, letterSpacing: "0.1em" }}>05 // EDUCATION & CERTIFICATIONS</span> */}
-          <h2 style={{ fontSize: "clamp(2rem, 4vw, 2.8rem)", fontWeight: 900, color: t.text, fontFamily: "'Clash Display', sans-serif", margin: "12px 0 48px" }}>
-            Learning Journey
-          </h2>
-        </FadeIn>
-
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 24 }}>
-          <FadeIn delay={0.1}>
-            <div style={{
-              background: t.bgCard, border: `1px solid ${t.border}`, borderRadius: 16, padding: "28px",
-              borderTop: `3px solid ${t.accent}`,
-            }}>
-              <span style={{ fontSize: 28, marginBottom: 12, display: "block" }}>🎓</span>
-              <h3 style={{ margin: "0 0 6px", fontSize: 17, fontWeight: 700, color: t.text, fontFamily: "'Clash Display', sans-serif" }}>
-                BE Computer Science Engineering
-              </h3>
-              <p style={{ margin: "0 0 8px", fontSize: 14, color: t.accent, fontWeight: 600 }}>Arasu Engineering College</p>
-              <p style={{ margin: 0, fontSize: 12, color: t.textMuted, fontFamily: "'JetBrains Mono', monospace" }}>2018 – 2022</p>
-            </div>
-          </FadeIn>
-
-          {CERTS.map((cert, i) => (
-            <FadeIn key={cert.name} delay={0.1 * (i + 2)}>
-              <div style={{
-                background: t.bgCard, border: `1px solid ${t.border}`, borderRadius: 16, padding: "28px",
-                borderTop: `3px solid ${t.accentAlt}`,
-              }}>
-                <span style={{ fontSize: 28, marginBottom: 12, display: "block" }}>{cert.icon}</span>
-                <h3 style={{ margin: "0 0 6px", fontSize: 15, fontWeight: 700, color: t.text, fontFamily: "'Clash Display', sans-serif" }}>{cert.name}</h3>
-                <p style={{ margin: 0, fontSize: 12, color: t.textMuted }}>{cert.issuer}</p>
-              </div>
-            </FadeIn>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Contact({ t }) {
-  const [form, setForm] = useState({ name: "", email: "", message: "" });
-  const [sent, setSent] = useState(false);
-
-  const handleSubmit = () => {
-    if (!form.name || !form.email || !form.message) return;
-    window.location.href = `mailto:velumsd210@gmail.com?subject=Portfolio Contact from ${form.name}&body=${encodeURIComponent(form.message)}%0A%0AFrom: ${form.email}`;
-    setSent(true);
-    setTimeout(() => setSent(false), 3000);
-  };
-
-  const inputStyle = {
-    width: "100%", padding: "12px 16px", borderRadius: 10, fontSize: 14,
-    background: t.bg, border: `1px solid ${t.border}`, color: t.text,
-    fontFamily: "inherit", outline: "none", transition: "border 0.2s", boxSizing: "border-box",
-  };
-
-  return (
-    <section id="contact" style={{ padding: "100px 0", background: t.bgCard }}>
-      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 24px" }}>
-        <FadeIn>
-          {/* <span style={{ fontSize: 11, fontFamily: "'JetBrains Mono', monospace", color: t.accent, fontWeight: 600, letterSpacing: "0.1em" }}>06 // CONTACT</span> */}
-          <h2 style={{ fontSize: "clamp(2rem, 4vw, 2.8rem)", fontWeight: 900, color: t.text, fontFamily: "'Clash Display', sans-serif", margin: "12px 0 16px" }}>
-            Get In Touch
-          </h2>
-          <p style={{ fontSize: 15, color: t.textMuted, marginBottom: 48 }}>Open for new opportunities and collaborations.</p>
-        </FadeIn>
-
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 40 }}>
-          <FadeIn delay={0.1}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              {[
-                { icon: "📧", label: "Email", val: "velumsd2109@gmail.com", href: "mailto:velumsd2109@gmail.com" },
-                { icon: "📞", label: "Phone", val: "+91 6382972009", href: "tel:+916382972009" },
-                { icon: "📍", label: "Location", val: "Chennai, Tamil Nadu", href: null },
-                { icon: "💼", label: "LinkedIn", val: "linkedin.com/in/palanivelp", href: "https://www.linkedin.com/in/palanivelp" },
-                { icon: "⚡", label: "GitHub", val: "github.com/palanivel-p", href: "https://github.com/palanivel-p/" },
-              ].map(item => (
-                <a key={item.label} href={item.href || "#"} target={item.href?.startsWith("http") ? "_blank" : undefined}
-                  rel="noopener noreferrer"
-                  style={{
-                    display: "flex", alignItems: "center", gap: 14, padding: "16px 18px",
-                    background: t.bg, border: `1px solid ${t.border}`, borderRadius: 12,
-                    textDecoration: "none", transition: "border 0.2s",
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.borderColor = t.accent}
-                  onMouseLeave={e => e.currentTarget.style.borderColor = t.border}
-                >
-                  <span style={{ fontSize: 20 }}>{item.icon}</span>
-                  <div>
-                    <p style={{ margin: 0, fontSize: 11, color: t.textDim, fontFamily: "'JetBrains Mono', monospace", fontWeight: 600 }}>{item.label}</p>
-                    <p style={{ margin: "2px 0 0", fontSize: 13, color: t.textMuted }}>{item.val}</p>
-                  </div>
-                </a>
-              ))}
-            </div>
-          </FadeIn>
-
-          <FadeIn delay={0.2}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <input placeholder="Your Name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
-                style={inputStyle}
-                onFocus={e => e.target.style.borderColor = t.accent}
-                onBlur={e => e.target.style.borderColor = t.border}
-              />
-              <input placeholder="Your Email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })}
-                style={inputStyle}
-                onFocus={e => e.target.style.borderColor = t.accent}
-                onBlur={e => e.target.style.borderColor = t.border}
-              />
-              <textarea placeholder="Your Message" rows={5} value={form.message} onChange={e => setForm({ ...form, message: e.target.value })}
-                style={{ ...inputStyle, resize: "vertical" }}
-                onFocus={e => e.target.style.borderColor = t.accent}
-                onBlur={e => e.target.style.borderColor = t.border}
-              />
-              <button
-                onClick={handleSubmit}
-                style={{
-                  padding: "14px 28px", borderRadius: 10, fontWeight: 700, fontSize: 14, cursor: "pointer",
-                  background: sent ? `linear-gradient(135deg, ${t.accentAlt}, #38a169)` : `linear-gradient(135deg, ${t.grad1}, ${t.grad2})`,
-                  color: "#fff", border: "none", fontFamily: "'Clash Display', sans-serif",
-                  letterSpacing: "0.04em", transition: "all 0.3s",
-                  boxShadow: `0 8px 24px ${t.accent}44`,
-                }}
-              >
-                {sent ? "✓ Message Sent!" : "Send Message"}
-              </button>
-            </div>
-          </FadeIn>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Footer({ t }) {
-  const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-  return (
-    <footer style={{ background: t.bg, borderTop: `1px solid ${t.border}`, padding: "40px 24px" }}>
-      <div style={{ maxWidth: 1100, margin: "0 auto" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 20 }}>
-          <div>
-            <span style={{ fontSize: 20, fontWeight: 900, color: t.text, fontFamily: "'Clash Display', sans-serif",
-              background: `linear-gradient(135deg, ${t.grad1}, ${t.grad2})`,
-              WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
-              PALANIVEL
-            </span>
-            <p style={{ margin: "6px 0 0", fontSize: 12, color: t.textDim }}>Full Stack Developer · Chennai, India</p>
-          </div>
-          <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
-            {NAV_LINKS.slice(1).map(link => (
-              <button key={link} onClick={() => scrollTo(link.toLowerCase())}
-                style={{ background: "none", border: "none", cursor: "pointer", fontSize: 13, color: t.textMuted, padding: 0,
-                  transition: "color 0.2s" }}
-                onMouseEnter={e => e.target.style.color = t.accent}
-                onMouseLeave={e => e.target.style.color = t.textMuted}
-              >
-                {link}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div style={{ marginTop: 24, paddingTop: 24, borderTop: `1px solid ${t.border}`, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
-          <p style={{ margin: 0, fontSize: 12, color: t.textDim }}>© 2025 Palanivel. Crafted with React.js</p>
-          <div style={{ display: "flex", gap: 12 }}>
-            {[
-              { icon: "💼", href: "https://www.linkedin.com/in/palanivelp" },
-              { icon: "⚡", href: "https://github.com/palanivel-p/" },
-              { icon: "✉️", href: "mailto:velumsd210@gmail.com" },
-            ].map(s => (
-              <a key={s.icon} href={s.href} target="_blank" rel="noopener noreferrer"
-                style={{ fontSize: 18, textDecoration: "none", opacity: 0.6, transition: "opacity 0.2s" }}
-                onMouseEnter={e => e.currentTarget.style.opacity = "1"}
-                onMouseLeave={e => e.currentTarget.style.opacity = "0.6"}
-              >
-                {s.icon}
-              </a>
-            ))}
-          </div>
-        </div>
+        <p className="wordmark" aria-hidden="true">{PROFILE.firstName}</p>
       </div>
     </footer>
   );
 }
 
-// ─── NAV ──────────────────────────────────────────────────────────────────────
-function Navbar({ dark, setDark, t, scrollProgress }) {
-  const [scrolled, setScrolled] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+// ─── App ──────────────────────────────────────────────────────────────────────
 
-  useEffect(() => {
-    const fn = () => setScrolled(window.scrollY > 40);
-    window.addEventListener("scroll", fn);
-    return () => window.removeEventListener("scroll", fn);
-  }, []);
-
-  const scrollTo = (id) => {
-    document.getElementById(id.toLowerCase())?.scrollIntoView({ behavior: "smooth" });
-    setMenuOpen(false);
-  };
+export default function App() {
+  const [theme, toggleTheme] = useTheme();
+  useSpotlight();
 
   return (
     <>
-      {/* Scroll progress bar */}
-      <div style={{
-        position: "fixed", top: 0, left: 0, zIndex: 200,
-        height: 2, width: `${scrollProgress}%`,
-        background: `linear-gradient(90deg, ${t.grad1}, ${t.grad2})`,
-        transition: "width 0.1s",
-        boxShadow: `0 0 8px ${t.accent}`,
-      }} />
-
-      <nav style={{
-        position: "fixed", top: 2, left: 0, right: 0, zIndex: 100,
-        background: scrolled ? t.navBg : "transparent",
-        backdropFilter: scrolled ? "blur(16px)" : "none",
-        borderBottom: scrolled ? `1px solid ${t.border}` : "none",
-        transition: "all 0.3s ease",
-        padding: "0 24px",
-      }}>
-        <div style={{ maxWidth: 1100, margin: "0 auto", height: 64, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <button onClick={() => scrollTo("home")}
-            style={{
-              background: "none", border: "none", cursor: "pointer",
-              fontSize: 18, fontWeight: 900, fontFamily: "'Clash Display', sans-serif",
-              background: `linear-gradient(135deg, ${t.grad1}, ${t.grad2})`,
-              WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
-              letterSpacing: "0.06em",
-            }}>
-            PALANIVEL
-          </button>
-
-          {/* Desktop nav */}
-          <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
-            <div style={{ display: "flex", gap: 2 }}>
-              {NAV_LINKS.map(link => (
-                <button key={link} onClick={() => scrollTo(link === "Home" ? "home" : link.toLowerCase())}
-                  style={{
-                    background: "none", border: "none", cursor: "pointer",
-                    fontSize: 13, color: t.textMuted, padding: "6px 12px", borderRadius: 8,
-                    fontFamily: "'Clash Display', sans-serif", fontWeight: 600, letterSpacing: "0.03em",
-                    transition: "color 0.2s, background 0.2s",
-                  }}
-                  onMouseEnter={e => { e.target.style.color = t.accent; e.target.style.background = t.accentGlow; }}
-                  onMouseLeave={e => { e.target.style.color = t.textMuted; e.target.style.background = "transparent"; }}
-                >
-                  {link}
-                </button>
-              ))}
-            </div>
-            <button
-              onClick={() => setDark(!dark)}
-              style={{
-                marginLeft: 8, width: 36, height: 36, borderRadius: 8,
-                background: t.bgCard, border: `1px solid ${t.border}`,
-                cursor: "pointer", fontSize: 16, display: "flex", alignItems: "center", justifyContent: "center",
-                transition: "border 0.2s",
-              }}
-              title="Toggle theme"
-            >
-              {dark ? "☀️" : "🌙"}
-            </button>
-          </div>
-        </div>
-      </nav>
+      <a href="#work" className="skip">Skip to content</a>
+      <Nav theme={theme} onToggleTheme={toggleTheme} />
+      <main>
+        <Hero />
+        <Marquee />
+        <Work />
+        <Experience />
+        <Stack />
+        <About />
+        <Contact />
+      </main>
+      <Footer />
     </>
-  );
-}
-
-// ─── APP ──────────────────────────────────────────────────────────────────────
-export default function App() {
-  const [dark, setDark] = useState(true);
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const t = THEME[dark ? "dark" : "light"];
-
-  useEffect(() => {
-    const fn = () => {
-      const el = document.documentElement;
-      const progress = (window.scrollY / (el.scrollHeight - el.clientHeight)) * 100;
-      setScrollProgress(Math.min(100, progress));
-    };
-    window.addEventListener("scroll", fn);
-    return () => window.removeEventListener("scroll", fn);
-  }, []);
-
-  const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-
-  return (
-    <div style={{ background: t.bg, color: t.text, minHeight: "100vh", fontFamily: "'Inter', sans-serif", transition: "background 0.3s, color 0.3s" }}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        html { scroll-behavior: smooth; }
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: ${t.textDim}; border-radius: 4px; }
-      `}</style>
-
-      <Navbar dark={dark} setDark={setDark} t={t} scrollProgress={scrollProgress} />
-      <Hero t={t} scrollTo={scrollTo} />
-      <About t={t} />
-      <Skills t={t} />
-      <Projects t={t} />
-      <Experience t={t} />
-      <Education t={t} />
-      <Contact t={t} />
-      <Footer t={t} />
-    </div>
   );
 }
