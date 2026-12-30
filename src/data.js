@@ -37,15 +37,17 @@ export const STATS = [
 ];
 
 export const MARQUEE = [
-  "PHP", "Laravel", "React.js", "MySQL", "Redis", "REST APIs", "Webhooks",
-  "Laravel Queue", "Supervisor", "WhatsApp Cloud API", "Razorpay", "M-Pesa",
-  "Pesapal", "CC Avenue", "Apple Wallet", "Google Wallet", "Grubtech", "Talabat",
-  "Tailwind CSS", "OPcache", "Git",
+  "PHP", "Laravel", "TypeScript", "React.js", "Next.js", "NestJS", "MySQL", "PostgreSQL", "Supabase", "Redis",
+  "REST APIs", "Webhooks", "Laravel Queue", "Supervisor", "WhatsApp Cloud API",
+  "Razorpay", "M-Pesa", "Pesapal", "CC Avenue", "Apple Wallet", "Google Wallet",
+  "Grubtech", "Talabat", "Noon", "React Native", "Expo", "Tailwind CSS", "OPcache",
+  "Vercel", "Git", "Claude Code",
 ];
 
 // `flow` drives the animated diagram on each card: an array of columns,
 // each column an array of node labels (keep labels ≤ 13 characters).
 // `core` is the index of the column to highlight.
+// `links` (optional) adds buttons under the card, such as a live demo and the source code; the first is the main one.
 export const PROJECTS = [
   {
     title: "Multi-tenant POS SaaS",
@@ -63,18 +65,52 @@ export const PROJECTS = [
     core: 2,
   },
   {
-    title: "Grubtech & Talabat integrations",
+    title: "Third-party integration middleware",
+    meta: "API integrations · Connective Links",
+    summary:
+      "A middleware platform for third-party integrations. Outside applications connect to our application through it, and the API requests and responses between them are managed in one place.",
+    points: [
+      "One middleware layer between our application and any third-party application",
+      "API requests and responses for every connected application managed from a single platform",
+      "Built with Laravel and Core PHP, with Redis-backed queues for background processing",
+    ],
+    tags: ["Laravel", "Core PHP", "Redis", "Queues", "Middleware", "API integration"],
+    flow: [["3rd-party A", "3rd-party B", "3rd-party C"], ["Middleware"], ["Redis queue"], ["Our app"]],
+    captions: ["third parties", "api layer", "queue", "application"],
+    core: 1,
+  },
+  {
+    title: "AI Resume Matcher",
+    meta: "Personal project · Live demo",
+    summary:
+      "Scores a résumé against up to five job posts, shows the missing skills and the evidence for each requirement, and can reword chosen lines in the job’s language. The résumé is analysed in the visitor’s own browser, and the site costs $0 to run.",
+    points: [
+      "Sentence-embedding model (all-MiniLM-L6-v2) running in the browser with Transformers.js, in a Web Worker",
+      "Skill-dictionary matching plus meaning-based evidence for every job requirement",
+      "Optional AI rewrites through the Groq API: strict JSON schema, checked with zod, daily rate limits",
+    ],
+    tags: ["Next.js", "React", "TypeScript", "Transformers.js", "Groq API", "Vercel"],
+    flow: [["Résumé", "Job post"], ["pdf.js"], ["MiniLM model"], ["Match score", "Skill gaps", "AI rewrites"]],
+    captions: ["inputs", "read", "in-browser ai", "report"],
+    core: 2,
+    links: [
+      { label: "Live demo", href: "https://palanivel-resume-matcher.vercel.app" },
+      { label: "Source code", href: "https://github.com/palanivel-p/resume-matcher" },
+    ],
+  },
+  {
+    title: "Grubtech, Talabat & Noon integrations",
     meta: "Aggregator sync · Connective Links",
     summary:
-      "Delivery-platform orders land in the POS in real time, with menus and order status kept in step across platforms.",
+      "Orders from Grubtech, Talabat and Noon land in the POS in real time, with menus and order status kept in step across platforms.",
     points: [
       "REST APIs and webhooks for real-time order synchronization",
-      "Menu updates and order-status management across aggregators",
+      "Menu updates and order-status management across all three platforms",
       "Retry logic and error handling on Laravel Queue + Redis",
     ],
     tags: ["Laravel", "REST API", "Webhooks", "Laravel Queue", "Redis"],
-    flow: [["Talabat", "Grubtech"], ["Webhooks"], ["Redis queue"], ["Orders", "Menu updates", "Order status"]],
-    captions: ["aggregators", "ingest", "queue + retry", "pos"],
+    flow: [["Grubtech", "Talabat", "Noon"], ["Webhooks"], ["Redis queue"], ["Orders", "Menu updates", "Order status"]],
+    captions: ["platforms", "ingest", "queue + retry", "pos"],
     core: 2,
   },
   {
@@ -147,7 +183,8 @@ export const EXPERIENCE = [
       "Build and maintain secure REST APIs consumed by React.js, Android and Flutter applications.",
       "Integrate payment gateways (Razorpay, M-Pesa, Pesapal), Apple Wallet, Google Wallet and WhatsApp Cloud API for order notifications, e-bills and OTP verification.",
       "Implement queue-based background processing with Laravel Queue, Redis and Supervisor for webhooks, notifications and scheduled tasks.",
-      "Integrate Grubtech and Talabat via REST APIs and webhooks with real-time order sync and retry mechanisms.",
+      "Integrate Grubtech, Talabat and Noon with the POS via REST APIs and webhooks, with real-time order sync, menu and order-status updates, and retry mechanisms.",
+      "Build a middleware platform in Laravel and Core PHP with Redis queues that connects third-party applications to our application and manages their API requests and responses.",
       "Optimize MySQL queries, API response times and app performance with OPcache and APCu caching.",
       "Work across Restaurant POS, CRM, Kiosk, Retail, Gym, Salon and Laundry SaaS products.",
     ],
@@ -172,12 +209,12 @@ export const EXPERIENCE = [
 ];
 
 export const SKILLS = [
-  { group: "Languages", items: ["PHP", "JavaScript", "SQL", "HTML5", "CSS3"] },
-  { group: "Frameworks & libraries", items: ["Laravel", "Core PHP (MVC)", "React.js", "Tailwind CSS", "Bootstrap", "jQuery", "AJAX"] },
-  { group: "Database & caching", items: ["MySQL", "Redis", "OPcache", "APCu"] },
-  { group: "Backend & architecture", items: ["REST APIs", "Webhooks", "Laravel Queue", "Cron jobs", "Supervisor", "Multi-tenant SaaS", "MVC"] },
-  { group: "Integrations", items: ["Razorpay", "CC Avenue", "M-Pesa", "Pesapal", "WhatsApp Cloud API", "Apple Wallet", "Google Wallet", "Grubtech", "Talabat"] },
-  { group: "Tools & platforms", items: ["Git", "GitHub", "GitLab", "Postman", "VS Code", "PhpStorm", "Laragon", "XAMPP", "cPanel", "Plesk", "FileZilla", "AI tools"] },
+  { group: "Languages", items: ["PHP", "JavaScript", "TypeScript", "SQL", "HTML5", "CSS3"] },
+  { group: "Frameworks & libraries", items: ["Laravel", "Core PHP (MVC)", "React.js", "Next.js", "NestJS", "React Native", "Expo", "Tailwind CSS", "Bootstrap", "jQuery", "AJAX"] },
+  { group: "Database & caching", items: ["MySQL", "PostgreSQL", "Supabase", "Redis", "OPcache", "APCu"] },
+  { group: "Backend & architecture", items: ["REST APIs", "Webhooks", "Laravel Queue", "Cron jobs", "Supervisor", "Multi-tenant SaaS", "MVC", "Integration middleware"] },
+  { group: "Integrations", items: ["Razorpay", "CC Avenue", "M-Pesa", "Pesapal", "WhatsApp Cloud API", "Apple Wallet", "Google Wallet", "Grubtech", "Talabat", "Noon"] },
+  { group: "Tools & platforms", items: ["Git", "GitHub", "GitLab", "Vercel", "Postman", "VS Code", "Claude Code", "PhpStorm", "Laragon", "XAMPP", "cPanel", "Plesk", "FileZilla", "AI tools"] },
 ];
 
 export const INDUSTRIES = ["Restaurant POS", "CRM", "Kiosk", "Retail", "Gym", "Salon", "Laundry"];

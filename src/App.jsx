@@ -434,6 +434,21 @@ function Work() {
                   ))}
                 </ul>
                 <Tags items={p.tags} />
+                {p.links && (
+                  <div className="project-links">
+                    {p.links.map((l, j) => (
+                      <a
+                        key={l.href}
+                        href={l.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`btn btn-sm ${j === 0 ? "btn-primary" : "btn-ghost"}`}
+                      >
+                        {l.label} <I.ArrowUpRight size={15} />
+                      </a>
+                    ))}
+                  </div>
+                )}
               </div>
               <div className="diagram">
                 <div className="diagram-top">

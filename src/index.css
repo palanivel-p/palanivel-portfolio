@@ -630,6 +630,7 @@ em {
   transform: rotate(45deg);
 }
 .project .tags { margin-top: auto; }
+.project-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 
 .diagram {
   position: relative;

@@ -26,6 +26,8 @@ experience, skills, education. Change it there, not in the components.
   `EXPERIENCE` (it is `false`, so neither shows; the dates still say "Present").
 - **Project diagrams**: each project's `flow` is a list of columns of node labels;
   `core` is the column that gets highlighted. Keep labels to ~13 characters.
+- **Project links**: an optional `links` list on a project (`{ label, href }`) adds buttons under its card,
+  such as a live demo and the source code; the first one is the main button.
 
 ## Colours
 
